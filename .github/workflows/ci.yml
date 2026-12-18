@@ -35,6 +35,11 @@ jobs:
       - name: Create a project
         working-directory: ${{ runner.temp }}
         run: node "$GITHUB_WORKSPACE/bin/cardano-starter.mjs" my-app --ci
+      - name: Check that agents are sent to START_HERE.md
+        working-directory: ${{ runner.temp }}/my-app
+        run: |
+          grep -q "(START_HERE.md)" AGENTS.md
+          grep -qx "@AGENTS.md" CLAUDE.md # cardano-init's import carries it over
       - name: Build it
         working-directory: ${{ runner.temp }}/my-app
         run: just build
