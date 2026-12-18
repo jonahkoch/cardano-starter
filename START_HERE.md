@@ -56,7 +56,7 @@ If a skill and this file disagree, follow this file.
 
 4. Read the project's `AGENTS.md` and `docs/TRAPS.md`. From here on, work inside the project and follow its own copy of this file.
 
-You now have contracts in Aiken, transaction code in MeshJS, a devnet test, and one working example: a gift card. There is no web app, preprod script or hosting setup yet. If the idea needs them, they become tickets in step 5.
+You now have contracts in Aiken, transaction code in MeshJS, a devnet test, and one working example: a gift card. The web app in `frontend/` connects a wallet and checks its network, but has no screen that sends a transaction. There is no preprod script or hosting setup yet. What the idea needs beyond this becomes tickets in step 5.
 
 **Done when** `just test` ends with "All tests passed". If it doesn't, fix that before going on.
 
@@ -70,7 +70,7 @@ You now have contracts in Aiken, transaction code in MeshJS, a devnet test, and 
    ```
 
 3. Where the skill offers to edit `CLAUDE.md`, put its section in `AGENTS.md` instead. `CLAUDE.md` imports `AGENTS.md`, and other agents read only `AGENTS.md`.
-4. Commit the result with the two lock files from step 1, `off-chain/package-lock.json` and `on-chain/aiken.lock`.
+4. Commit the result with the lock files from step 1: `off-chain/package-lock.json`, `frontend/package-lock.json` and `on-chain/aiken.lock`.
 5. Before the first push, show the person the author name and email from `git log --format='%an <%ae>'`. Pushing publishes them. If they want different ones, set `user.name` and `user.email` in this repo, then run:
 
    ```bash

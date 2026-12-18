@@ -5,7 +5,7 @@ Each of these cost real time on an earlier Cardano project. Read the list before
 ## Keys and the `.env` files
 
 - **The root `.env` is committed.** The generated `README.md` suggests setting `DEMETER_API_KEY` there, which would publish it. Put it in `off-chain/.env.local`, next to `MNEMONIC`.
-- **Everything in a website is public.** Any variable a web build includes, such as `VITE_*`, ships in its JavaScript. Give the site its own key, limited to what it needs and easy to revoke.
+- **Everything in a website is public.** Any variable a web build includes, such as `VITE_*`, ships in its JavaScript. Here those are read from the project root, so local values go in the root `.env.local`, which is ignored. Give the site its own key, limited to what it needs and easy to revoke.
 - **Some keys carry personal data.** A Pinata JWT contains the account's email address. Decode a token before putting it in a website.
 
 ## Devnet and builds
@@ -20,6 +20,8 @@ Each of these cost real time on an earlier Cardano project. Read the list before
 - **Changing a contract changes its address.** Funds and tokens at the old address stay there. Settle contract changes early; a late one means new review, new deployment and new test data.
 - **Funds can get stuck at the edges.** For each thing a contract locks, test the way out when the usual next step never happens.
 - **Submitted is not confirmed.** Keep a button disabled until its transaction is confirmed on chain, or people will submit twice.
+
+- **A wallet can't say which testnet it is on.** It reports only mainnet or testnet, so a wallet on preview looks fine to an app on preprod. If funds or tokens seem missing, check the wallet's network setting first.
 
 ## Services
 
