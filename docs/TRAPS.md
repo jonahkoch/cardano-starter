@@ -10,7 +10,7 @@ Each of these cost real time on an earlier Cardano project. Read the list before
 
 ## Devnet and builds
 
-- **One devnet per machine.** Its ports are fixed, and starting a second one stops the first. Before `just test`, check that nothing is listening on port 8080. If something is, ask whose it is.
+- **One devnet per machine.** Its ports are fixed, and two at once break each other's tests. Run `lsof -i :8080` before `just test`. If it prints anything, another project or session is using the devnet: wait, or ask whose it is.
 - **Running the project changes files.** `just -f devnet/Justfile dev` writes local addresses into `.env`; `just -f devnet/Justfile clean` removes them. Tests leave logs in `devnet/` and a built `plutus.json`. Check `git status` and add files by name. Commit the lock files, not these.
 - **A fresh checkout needs a full `just build`.** Building one part skips the step that passes the compiled contract to the transaction code. If the app seems to run an old contract, rebuild before debugging.
 - **The right version is installed, but the old one runs.** Another copy comes first in your `PATH`. `which -a aiken` shows all of them.
