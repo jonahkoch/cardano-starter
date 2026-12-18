@@ -1,0 +1,11 @@
+{
+  "name": "cardano-starter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One command to start a Cardano project, on top of cardano-init",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": "bin/cardano-starter.mjs",
+  "engines": { "node": ">=20.8" },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

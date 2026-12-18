@@ -1,0 +1,7 @@
+{
+  "cardano-init": "0.6.1",
+  "node": "22",
+  "aiken": "1.1.24",
+  "yaci-devkit": "0.12.0",
+  "just": "1.59.0"
+}

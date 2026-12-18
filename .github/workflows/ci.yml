@@ -1,0 +1,47 @@
+# Creates a project with the kit, builds it and runs all its tests, at the
+# versions in versions.json. Uses no secrets.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  project:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read the recorded versions
+        id: versions
+        run: jq -r 'to_entries[] | "\(.key)=\(.value)"' versions.json >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.versions.outputs.node }}
+      - name: Test the setup command
+        run: npm test
+      - name: Install tools
+        run: >-
+          npm install -g
+          @aiken-lang/aiken@${{ steps.versions.outputs.aiken }}
+          @bloxbean/yaci-devkit@${{ steps.versions.outputs.yaci-devkit }}
+          rust-just@${{ steps.versions.outputs.just }}
+      - name: Create a project
+        working-directory: ${{ runner.temp }}
+        run: node "$GITHUB_WORKSPACE/bin/cardano-starter.mjs" my-app --ci
+      - name: Build it
+        working-directory: ${{ runner.temp }}/my-app
+        run: just build
+      - name: Run all its tests
+        working-directory: ${{ runner.temp }}/my-app
+        shell: bash # turns on pipefail, so a failing `just test` still fails
+        run: |
+          just test | tee "$RUNNER_TEMP/test.log"
+          # This line is only printed after a live devnet answered.
+          grep -q "Devnet integration smoke test passed" "$RUNNER_TEMP/test.log"

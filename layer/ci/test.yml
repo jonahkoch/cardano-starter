@@ -1,0 +1,27 @@
+# Added by cardano-starter (--ci). Builds the project and runs every test,
+# including the local devnet. Uses no secrets.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: __NODE__
+      - name: Install tools
+        run: npm install -g @aiken-lang/aiken@__AIKEN__ @bloxbean/yaci-devkit@__YACI_DEVKIT__ rust-just@__JUST__
+      - run: just build
+      - run: just test
