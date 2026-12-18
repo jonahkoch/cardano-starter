@@ -1,0 +1,11 @@
+/* Every colour in the app. Change them here; use the variables elsewhere. */
+:root {
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-ink: #1a1d24;
+  --color-ink-muted: #5b6270;
+  --color-line: #d5d9e0;
+  --color-primary: #1f5fd6;
+  --color-primary-ink: #ffffff;
+  --color-danger: #b3261e;
+}
