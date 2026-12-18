@@ -3,8 +3,8 @@
 // adds the cardano-starter layer. Everything happens in a temporary folder next
 // to the target, so a failure or Ctrl-C leaves nothing half-made.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 
 const KIT = new URL("../", import.meta.url);
 const versions = JSON.parse(readFileSync(new URL("versions.json", KIT), "utf8"));
@@ -23,7 +23,37 @@ function run(command, args, cwd, problem) {
   }
 }
 
-function addLayer(project, { ci }) {
+/** Changes a generated file. Throws if cardano-init no longer writes the text we expect. */
+function edit(file, replacements) {
+  let text = readFileSync(file, "utf8");
+  for (const [from, to] of replacements) {
+    if (!text.includes(from)) throw new Error(`Could not add the web app: "${from}" is missing from the generated ${basename(file)}.`);
+    text = text.replaceAll(from, to);
+  }
+  writeFileSync(file, text);
+}
+
+function addWebApp(project, name) {
+  cpSync(new URL("layer/frontend", KIT), join(project, "frontend"), { recursive: true });
+  for (const file of ["package.json", "index.html", "Justfile"]) edit(join(project, "frontend", file), [["__NAME__", name]]);
+
+  edit(join(project, "Justfile"), [
+    ["\nbuild: build-on-chain build-off-chain\n", "\nbuild: build-on-chain build-off-chain build-frontend\n"],
+    ["test-off-chain test-integration\n", "test-off-chain test-frontend test-integration\n"],
+    ["    just -f devnet/Justfile clean\n", "    just -f devnet/Justfile clean\n    just -f frontend/Justfile clean\n"],
+  ]);
+  appendFileSync(join(project, "Justfile"), readFileSync(new URL("layer/frontend.just", KIT)));
+
+  // The kit's example runs on preprod; cardano-init has no option for this.
+  edit(join(project, ".env"), [["CARDANO_NETWORK=preview", "CARDANO_NETWORK=preprod"]]);
+  edit(join(project, "README.md"), [
+    ["CARDANO_NETWORK=preview", "CARDANO_NETWORK=preprod"],
+    ["**preview**", "**preprod**"],
+  ]);
+}
+
+function addLayer(project, name, { ci }) {
+  addWebApp(project, name);
   appendFileSync(
     join(project, "Justfile"),
     '\n# Added by cardano-starter: fail, never skip, when the devnet cannot run.\nexport CARDANO_INIT_REQUIRE_DEVNET := "1"\n',
@@ -65,7 +95,7 @@ function create(name, options) {
       "cardano-init could not create the project.",
     );
     run("npx", [...cardanoInit, "doctor"], project, "Some tools are missing or have the wrong version. Install them, then run this again.");
-    addLayer(project, options);
+    addLayer(project, name, options);
     const committed = commitLayer(project);
     renameSync(project, target);
     return committed;
@@ -86,7 +116,8 @@ function main(args) {
 
   cd ${name}
   just build
-  just test    # starts a local devnet, so allow a few minutes`);
+  just test    # starts a local devnet, so allow a few minutes
+  just frontend    # starts the web app`);
 }
 
 // With a handler set, Ctrl-C stops the running child and fails its step, so

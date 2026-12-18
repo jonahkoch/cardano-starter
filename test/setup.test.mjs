@@ -13,13 +13,19 @@ const COMMAND = fileURLToPath(new URL("../bin/cardano-starter.mjs", import.meta.
 
 // Behaves like `npx -y cardano-init@x`: makes a committed project, or answers
 // `doctor`. FAKE_FAIL picks the step that fails.
+// The files are the parts of cardano-init's output that the layer changes.
 const FAKE_NPX = `#!/bin/sh
 case "$*" in
   *doctor*)
     if [ "$FAKE_FAIL" = doctor ]; then echo "aiken 1.1.19 installed, needs 1.1.24: aikup install v1.1.24"; exit 1; fi ;;
   *)
     while [ "$1" != "--name" ]; do shift; done
-    mkdir "$2" && cd "$2" && echo "test:" > Justfile
+    mkdir "$2" && cd "$2"
+    printf '%s\\n' "build: build-on-chain build-off-chain" "test: build-on-chain test-on-chain test-off-chain test-integration" "clean:" "    just -f devnet/Justfile clean" > Justfile.tmp
+    { echo; cat Justfile.tmp; } > Justfile && rm Justfile.tmp
+    echo "CARDANO_NETWORK=preview" > .env
+    echo "generated for **preview**: CARDANO_NETWORK=preview" > README.md
+    if [ "$FAKE_FAIL" = changed ]; then echo "test: renamed" > Justfile; fi
     if [ "$FAKE_FAIL" = hang ]; then echo started > "$FAKE_STARTED"; sleep 30; fi
     if [ "$FAKE_FAIL" = create ]; then echo "registry unreachable" >&2; exit 1; fi
     if [ "$FAKE_FAIL" != no-repo ]; then git init -q && git add -A && git commit -qm scaffold; fi ;;
@@ -63,6 +69,26 @@ test("creates a committed project whose tests may not skip the devnet", () => {
   assert.match(readFileSync(join(cwd, "my-app", "Justfile"), "utf8"), /^export CARDANO_INIT_REQUIRE_DEVNET := "1"$/m);
   assert.equal(git("status", "--porcelain"), "");
   assert.match(output, /cd my-app/);
+});
+
+test("adds a web app named after the project, on preprod, to build, test and clean", () => {
+  assert.equal(run(["my-app"]).status, 0);
+  const read = (...path) => readFileSync(join(cwd, "my-app", ...path), "utf8");
+  assert.equal(JSON.parse(read("frontend", "package.json")).name, "my-app-frontend");
+  assert.match(read("frontend", "index.html"), /<title>my-app<\/title>/);
+  assert.equal(read(".env"), "CARDANO_NETWORK=preprod\n");
+  const justfile = read("Justfile");
+  assert.match(justfile, /^build: .* build-frontend$/m);
+  assert.match(justfile, /^test: .* test-frontend test-integration$/m);
+  assert.match(justfile, /^    just -f frontend\/Justfile clean$/m);
+  assert.match(justfile, /^frontend:$/m);
+});
+
+test("stops when cardano-init's files no longer match the layer, and leaves nothing behind", () => {
+  const { status, output } = run(["my-app"], { FAKE_FAIL: "changed" });
+  assert.equal(status, 1);
+  assert.match(output, /missing from the generated Justfile/);
+  assert.deepEqual(readdirSync(cwd), []);
 });
 
 test("adds no CI by default, and exactly one workflow with --ci", () => {
