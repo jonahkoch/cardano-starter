@@ -19,7 +19,7 @@ case "$*" in
     if [ "$FAKE_FAIL" = doctor ]; then echo "aiken 1.1.19 installed, needs 1.1.24: aikup install v1.1.24"; exit 1; fi ;;
   *)
     while [ "$1" != "--name" ]; do shift; done
-    mkdir "$2" && cd "$2" && echo "test:" > Justfile
+    mkdir "$2" && cd "$2" && echo "test:" > Justfile && echo "# Generated rules" > AGENTS.md && echo "@AGENTS.md" > CLAUDE.md
     if [ "$FAKE_FAIL" = hang ]; then echo started > "$FAKE_STARTED"; sleep 30; fi
     if [ "$FAKE_FAIL" = create ]; then echo "registry unreachable" >&2; exit 1; fi
     if [ "$FAKE_FAIL" != no-repo ]; then git init -q && git add -A && git commit -qm scaffold; fi ;;
@@ -77,6 +77,30 @@ test("adds no CI by default, and exactly one workflow with --ci", () => {
   assert.match(workflow, /aiken@\d+\.\d+\.\d+ .*yaci-devkit@\d+\.\d+\.\d+ rust-just@\d+\.\d+\.\d+$/m);
   assert.doesNotMatch(workflow, /__/);
   assert.equal(git("status", "--porcelain"), "");
+});
+
+test("gives an agent its way in: START_HERE.md, the traps list and the skills", () => {
+  assert.equal(run(["my-app"]).status, 0);
+  const read = (...path) => readFileSync(join(cwd, "my-app", ...path), "utf8");
+
+  const agents = read("AGENTS.md");
+  assert.match(agents, /^# Generated rules$/m, "keeps what cardano-init wrote");
+  for (const [, link] of agents.matchAll(/\]\(([^)]+)\)/g)) assert.ok(read(link), link);
+  assert.match(agents, /START_HERE\.md/);
+
+  const skills = join(cwd, "my-app", ".claude", "skills");
+  const { "mattpocock-skills": commit } = JSON.parse(readFileSync(new URL("../versions.json", import.meta.url), "utf8"));
+  assert.ok(read(".claude", "skills", "README.md").includes(commit), "run `npm run sync-skills` after changing the commit");
+  assert.match(read(".claude", "skills", "LICENSE"), /MIT License[^]*Matt Pocock/);
+  for (const name of readdirSync(skills).filter((entry) => !/^(README\.md|LICENSE)$/.test(entry))) {
+    assert.doesNotMatch(read(".claude", "skills", name, "SKILL.md"), /^disable-model-invocation/m, name);
+  }
+
+  const steps = read("START_HERE.md");
+  for (const name of ["setup-matt-pocock-skills", "grill-with-docs", "to-spec", "to-tickets", "implement", "pr", "code-review", "retro"]) {
+    assert.ok(steps.includes(`\`${name}\``), `START_HERE.md names ${name}`);
+    assert.ok(existsSync(join(skills, name, "SKILL.md")), name);
+  }
 });
 
 test("leaves an existing folder untouched", () => {

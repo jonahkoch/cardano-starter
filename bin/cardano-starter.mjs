@@ -3,7 +3,7 @@
 // adds the cardano-starter layer. Everything happens in a temporary folder next
 // to the target, so a failure or Ctrl-C leaves nothing half-made.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const KIT = new URL("../", import.meta.url);
@@ -23,7 +23,24 @@ function run(command, args, cwd, problem) {
   }
 }
 
+/** The agent's way in. START_HERE.md also works from this repo, before a project exists. */
+function addAgentFiles(project) {
+  mkdirSync(join(project, "docs"), { recursive: true });
+  for (const file of ["START_HERE.md", "docs/TRAPS.md"]) copyFileSync(new URL(file, KIT), join(project, file));
+  cpSync(new URL("layer/skills", KIT), join(project, ".claude", "skills"), { recursive: true });
+  // The generated CLAUDE.md imports AGENTS.md, so this reaches both.
+  appendFileSync(
+    join(project, "AGENTS.md"),
+    `
+## Workflow: read START_HERE.md first
+
+Before planning, building or resuming any work here, read [\`START_HERE.md\`](START_HERE.md). It has the hard limits, the steps from idea to shipped app, and how to find the step this project is at. [\`docs/TRAPS.md\`](docs/TRAPS.md) lists known Cardano mistakes: read it before planning, and before touching keys, the devnet, contracts or hosting.
+`,
+  );
+}
+
 function addLayer(project, { ci }) {
+  addAgentFiles(project);
   appendFileSync(
     join(project, "Justfile"),
     '\n# Added by cardano-starter: fail, never skip, when the devnet cannot run.\nexport CARDANO_INIT_REQUIRE_DEVNET := "1"\n',
@@ -86,7 +103,9 @@ function main(args) {
 
   cd ${name}
   just build
-  just test    # starts a local devnet, so allow a few minutes`);
+  just test    # starts a local devnet, so allow a few minutes
+
+To build your idea with a coding agent, tell it: "Read START_HERE.md and help me build my idea."`);
 }
 
 // With a handler set, Ctrl-C stops the running child and fails its step, so

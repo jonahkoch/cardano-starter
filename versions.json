@@ -3,5 +3,6 @@
   "node": "22",
   "aiken": "1.1.24",
   "yaci-devkit": "0.12.0",
-  "just": "1.59.0"
+  "just": "1.59.0",
+  "mattpocock-skills": "349eb107553f051004ac8fb48323ba4e0e804193"
 }
